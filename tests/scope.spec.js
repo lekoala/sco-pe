@@ -1013,14 +1013,24 @@ test("sync=auto drops a concurrent mutation while one is in flight", async ({ pa
 test("sync=auto still replaces concurrent safe GETs", async ({ page }) => {
   await page.goto("/cancel");
   let requests = 0;
-  await page.route("**/slow-*", async (route) => {
+  let releaseSlowOne;
+  const slowOneGate = new Promise((resolve) => {
+    releaseSlowOne = resolve;
+  });
+  await page.route("**/slow-one", async (route) => {
+    requests += 1;
+    await slowOneGate;
+    await route.continue();
+  });
+  await page.route("**/slow-two", async (route) => {
     requests += 1;
     await route.continue();
   });
 
   await page.locator("#slow-one").click();
-  await page.waitForTimeout(80);
+  await expect.poll(() => requests).toBe(1);
   await page.locator("#slow-two").click();
+  releaseSlowOne();
 
   await expect(page.locator("sco-pe#main > h1")).toHaveText("Slow two");
   expect(requests).toBe(2);
