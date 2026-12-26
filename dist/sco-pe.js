@@ -461,7 +461,7 @@ class AssetLoader {
     assertAllowedAsset(url);
     return retryable(modulePromises, url, () => {
       log(`Loading module ${url}`);
-      return import(url);
+      return import(/* @vite-ignore */ url);
     });
   }
   async loadRegisteredComponents(root, signal) {
@@ -1706,7 +1706,7 @@ class Scope extends HTMLElement {
     this.#commitSwap(prepared);
     return this.#settleSwap(prepared);
   }
-  async#prepareSwap(parsed, response, context) {
+  async #prepareSwap(parsed, response, context) {
     const operationId = context.operationId ?? this.#activeOperation;
     this.#assertOperation(operationId, context.signal);
     const replacement = this.selectReplacement(parsed, context.select);
